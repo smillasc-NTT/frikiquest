@@ -9,6 +9,7 @@ import Input from '../components/Input'
 import Modal from '../components/Modal'
 import { userService } from '../services/userService'
 import { validators } from '../utils/validators'
+import { version as appVersion } from '../../package.json'
 
 function defaultAvatar(name) {
   return 'https://api.dicebear.com/9.x/avataaars/svg?seed=' + encodeURIComponent(name || 'hero') + '&backgroundColor=ffc107&backgroundType=solid&clothingColor=ffc107'
@@ -238,6 +239,9 @@ export default function Profile() {
             </div>
           </Card>
         </div>
+        <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', textAlign: 'center', marginTop: 'var(--spacing-md)', opacity: 0.6 }}>
+          v{appVersion}
+        </p>
       </div>
 
       <Modal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} title="Cambiar Contraseña">
