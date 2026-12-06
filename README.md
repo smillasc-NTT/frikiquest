@@ -18,7 +18,7 @@ backend/
 frontend/
   src/        Aplicación React (páginas, componentes, servicios)
 .github/workflows/
-  ci.yml      En cada PR a main: instala, compila el frontend y ejecuta los tests del backend
+  ci.yml      En cada PR a main: instala en node:22-bookworm, ejecuta lint y tests del backend (incluye auditoría de producción) y compila el frontend
   deploy.yml  En cada push a main: compila, despliega en Azure y comprueba /health
 ```
 
@@ -57,7 +57,7 @@ Requisitos: Node.js 22 o superior.
 | `JWT_SECRET` | Sí | Al menos 32 caracteres. El backend no arranca sin él. |
 | `NODE_ENV` | No | `production` en Azure. |
 | `PORT` | No | Puerto de escucha. Por defecto 3000. |
-| `JWT_EXPIRY` | No | Duración del token. Por defecto `7d`. |
+| `JWT_EXPIRY` | No | Duración de la sesión (token y cookie). Por defecto `7d`. |
 | `CORS_ORIGIN` | No | Origen permitido para CORS. En producción, sin definir, CORS queda desactivado porque el frontend va en el mismo origen. En desarrollo, por defecto `http://localhost:5173`. |
 | `DATABASE_PATH` | No | Ruta del fichero SQLite. Por defecto `./data/frikiquest.db`. |
 | `APP_TIMEZONE` | No | Zona horaria para "hoy" en logs y eventos. Por defecto `Europe/Madrid`. |
@@ -69,13 +69,13 @@ cd backend
 npm test
 ```
 
-Los tests usan una base SQLite temporal y no necesitan el backend en marcha. El CI ejecuta los mismos tests en cada PR a `main`.
+Los tests usan una base SQLite temporal y no necesitan el backend en marcha. Para el lint, `npm run lint`. El CI ejecuta lint y tests en cada PR a `main`.
 
 ## API
 
-Todas las rutas van bajo `/api`. Salvo las indicadas, requieren cabecera `Authorization: Bearer <token>`.
+Todas las rutas van bajo `/api`. Salvo las indicadas, requieren la cookie de sesión `fq_session` que el login fija. Los clientes que no son el navegador pueden usar la cabecera `Authorization: Bearer <token>`.
 
-- **Auth:** `POST /auth/signup`, `POST /auth/login` (con límite de intentos), `GET /auth/me`.
+- **Auth:** `POST /auth/signup`, `POST /auth/login` (con límite de intentos), `POST /auth/logout`, `GET /auth/me`.
 - **Registros diarios:** `GET /logs/today`, `POST /logs/today`.
 - **Eventos:** `GET /events/active`, `GET /events/:id/image`, y las rutas de administración `GET/POST /events`, `PUT/DELETE /events/:id`.
 - **Ranking:** `GET /leaderboard/daily`, `GET /leaderboard/monthly`.
@@ -90,7 +90,7 @@ Un usuario nuevo queda en estado `pending` hasta que un administrador lo aprueba
 Cada push a `main` lanza el workflow `deploy.yml`: compila el frontend, copia el resultado a `backend/public`, despliega en Azure App Service y comprueba `/health`. Los cambios entran en producción al fusionar en `main`, así que conviene revisar la PR antes.
 
 Notas para el despliegue:
-- El runtime de Azure es Node 20 sobre una glibc antigua. Las dependencias nativas, como `sqlite3`, deben funcionar ahí. El CI usa Ubuntu con Node 22, así que no detecta este problema por sí solo.
+- El runtime de Azure es Node 22 LTS sobre una glibc antigua (bookworm, glibc 2.36). Las dependencias nativas, como `sqlite3`, deben funcionar ahí. CI y despliegue compilan dentro de `node:22-bookworm` para coincidir con ese entorno; el runner de Ubuntu tiene una glibc más nueva y no lo detectaría.
 - Tras cambiar configuración en Azure, puede hacer falta reiniciar la app para que tome efecto.
 
 ## Documentación antigua
