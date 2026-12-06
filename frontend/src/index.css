@@ -609,6 +609,7 @@ a:hover { text-decoration: underline; }
   white-space: nowrap;
 }
 .profile-avatar-change-btn {
+  display: inline-block;
   background: transparent;
   border: 1px dashed var(--color-outline);
   color: var(--color-text-muted);
