@@ -54,14 +54,19 @@ app.use((req, res) => {
 
 app.use(errorHandler);
 
-db.ready.then(() => {
-  app.listen(config.port, () => {
-    console.log('[' + new Date().toISOString() + '] FrikiQuest API running on port ' + config.port);
-    console.log('Environment: ' + config.nodeEnv);
-  });
-}).catch(() => process.exit(1));
+// Los tests importan la app sin arrancar el servidor en el puerto real.
+module.exports = app;
 
-process.on('SIGINT', () => {
-  console.log('\nShutting down...');
-  process.exit(0);
-});
+if (require.main === module) {
+  db.ready.then(() => {
+    app.listen(config.port, () => {
+      console.log('[' + new Date().toISOString() + '] FrikiQuest API running on port ' + config.port);
+      console.log('Environment: ' + config.nodeEnv);
+    });
+  }).catch(() => process.exit(1));
+
+  process.on('SIGINT', () => {
+    console.log('\nShutting down...');
+    process.exit(0);
+  });
+}
