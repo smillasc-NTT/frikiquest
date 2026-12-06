@@ -33,6 +33,8 @@ jobs:
         working-directory: backend
         env:
           npm_config_build_from_source: "true"
+          # Cabeceras de Node ya incluidas en la imagen: node-gyp no las descarga (evita el fallo de tar 8).
+          npm_config_nodedir: /usr/local
         run: npm ci --omit=dev
 
       - name: Copy frontend build into backend/public
