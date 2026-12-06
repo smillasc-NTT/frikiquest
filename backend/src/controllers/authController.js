@@ -5,6 +5,10 @@ const config = require('../config');
 const validators = require('../utils/validators');
 const helpers = require('../utils/helpers');
 
+// Hash ficticio para que el login tarde lo mismo tanto si el email existe como si no.
+// Sin esto, la respuesta más rápida revela qué emails están registrados.
+const DUMMY_HASH = bcrypt.hashSync('frikiquest-dummy-password', 10);
+
 const authController = {
   signup: async (req, res, next) => {
     try {
@@ -33,7 +37,10 @@ const authController = {
       if (!email || !password) return res.status(400).json({ error: 'Missing fields', code: 'VALIDATION_ERROR' });
 
       const user = await db.get('SELECT id, name, email, password_hash, role, status FROM users WHERE email = ?', [email]);
-      if (!user) return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
+      if (!user) {
+        await bcrypt.compare(password, DUMMY_HASH);
+        return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
+      }
 
       const isValid = await bcrypt.compare(password, user.password_hash);
       if (!isValid) return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
