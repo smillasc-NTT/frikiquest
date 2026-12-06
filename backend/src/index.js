@@ -21,7 +21,7 @@ const app = express();
 // se comparte entre todos los usuarios. Un salto = el proxy de Azure.
 app.set('trust proxy', 1);
 
-app.use(cors({ origin: config.corsOrigin }));
+app.use(cors({ origin: config.corsOrigin, credentials: true }));
 // CSP: el frontend usa estilos en línea de React, Google Fonts y data: URIs
 // (avatares e imágenes de eventos). Scripts solo desde el propio origen.
 app.use(helmet({
