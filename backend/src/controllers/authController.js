@@ -7,17 +7,22 @@ const helpers = require('../utils/helpers');
 
 // Hash ficticio para que el login tarde lo mismo tanto si el email existe como si no.
 // Sin esto, la respuesta más rápida revela qué emails están registrados.
-const DUMMY_HASH = bcrypt.hashSync('frikiquest-dummy-password', 10);
+const DUMMY_HASH = bcrypt.hashSync("frikiquest-dummy-password", 10);
+
+// Emails se guardan y comparan en minúsculas. Las cuentas antiguas pueden tener
+// mayúsculas, por eso las búsquedas usan LOWER(email) además de normalizar la entrada.
+const normalizeEmail = (email) => String(email).trim().toLowerCase();
 
 const authController = {
   signup: async (req, res, next) => {
     try {
-      const { name, email, password } = req.body;
+      const { name, password } = req.body;
       if (!validators.isValidName(name)) return res.status(400).json({ error: 'Invalid name', code: 'VALIDATION_ERROR' });
-      if (!validators.isValidEmail(email)) return res.status(400).json({ error: 'Invalid email', code: 'VALIDATION_ERROR' });
+      if (!validators.isValidEmail(req.body.email)) return res.status(400).json({ error: 'Invalid email', code: 'VALIDATION_ERROR' });
       if (!validators.isValidPassword(password)) return res.status(400).json({ error: 'Password too short', code: 'VALIDATION_ERROR' });
+      const email = normalizeEmail(req.body.email);
 
-      const existing = await db.get('SELECT id FROM users WHERE email = ?', [email]);
+      const existing = await db.get('SELECT id FROM users WHERE LOWER(email) = ?', [email]);
       if (existing) return res.status(400).json({ error: 'Email already exists', code: 'EMAIL_EXISTS' });
 
       const passwordHash = await bcrypt.hash(password, 10);
@@ -33,10 +38,11 @@ const authController = {
 
   login: async (req, res, next) => {
     try {
-      const { email, password } = req.body;
-      if (!email || !password) return res.status(400).json({ error: 'Missing fields', code: 'VALIDATION_ERROR' });
+      const { password } = req.body;
+      if (!req.body.email || !password) return res.status(400).json({ error: 'Missing fields', code: 'VALIDATION_ERROR' });
+      const email = normalizeEmail(req.body.email);
 
-      const user = await db.get('SELECT id, name, email, password_hash, role, status FROM users WHERE email = ?', [email]);
+      const user = await db.get('SELECT id, name, email, password_hash, role, status FROM users WHERE LOWER(email) = ?', [email]);
       if (!user) {
         await bcrypt.compare(password, DUMMY_HASH);
         return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
