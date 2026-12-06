@@ -20,7 +20,11 @@ jobs:
           npm_config_nodedir: /usr/local
         run: npm ci
 
-      - name: Backend tests
+      - name: Backend lint
+        working-directory: backend
+        run: npm run lint
+
+      - name: Backend tests (incluye npm audit de producción)
         working-directory: backend
         run: npm test
 

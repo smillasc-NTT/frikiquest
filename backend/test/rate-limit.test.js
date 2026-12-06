@@ -1,7 +1,7 @@
 // #12: el límite de login es por cliente, no compartido por todos los usuarios detrás del proxy.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, post } = require('./helpers');
+const { startServer } = require('./helpers');
 
 let server;
 before(async () => { server = await startServer(); });
