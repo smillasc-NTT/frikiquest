@@ -18,6 +18,10 @@ jobs:
         working-directory: backend
         run: npm ci
 
+      - name: Backend tests
+        working-directory: backend
+        run: npm test
+
       - name: Build frontend
         working-directory: frontend
         env:
