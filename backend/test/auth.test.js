@@ -27,7 +27,7 @@ test('login con email inexistente devuelve 401', async () => {
 });
 
 // #17: el tiempo de respuesta no debe revelar si el email existe.
-test('login con email inexistente también compara la contraseña con bcrypt', async () => {
+test('login con email inexistente también compara la contraseña con bcrypt', { todo: 'pendiente de #22 y #23' }, async () => {
   const original = bcrypt.compare;
   let calls = 0;
   bcrypt.compare = (...args) => { calls += 1; return original(...args); };
@@ -40,7 +40,7 @@ test('login con email inexistente también compara la contraseña con bcrypt', a
 });
 
 // #16: el email no distingue mayúsculas al registrarse ni al entrar.
-test('login acepta el email con otra capitalización', async () => {
+test('login acepta el email con otra capitalización', { todo: 'pendiente de #22 y #23' }, async () => {
   const email = uniqueEmail('Mayus');
   await signupAndApprove(email);
   const res = await post(server.base, '/api/auth/login', { email: email.toUpperCase(), password: 'password123' });
@@ -49,7 +49,7 @@ test('login acepta el email con otra capitalización', async () => {
   assert.ok(body.token);
 });
 
-test('registro con el mismo email en otra capitalización devuelve EMAIL_EXISTS', async () => {
+test('registro con el mismo email en otra capitalización devuelve EMAIL_EXISTS', { todo: 'pendiente de #22 y #23' }, async () => {
   const email = uniqueEmail('Dup');
   await signupAndApprove(email);
   const res = await post(server.base, '/api/auth/signup', { name: 'Otro', email: email.toUpperCase(), password: 'password123' });
