@@ -1,11 +1,10 @@
 const jwt = require('jsonwebtoken');
 const config = require('../config');
 const db = require('../db');
+const { SESSION_COOKIE } = require('../utils/session');
 
 // La sesión va en una cookie HttpOnly (#15). También se acepta la cabecera Bearer
 // para clientes que no son el navegador.
-const SESSION_COOKIE = 'fq_session';
-
 const readSessionToken = (req) => {
   const header = req.headers['cookie'];
   if (header) {
@@ -27,12 +26,24 @@ const authenticateToken = (req, res, next) => {
     return res.status(401).json({ error: 'Token missing', code: 'MISSING_TOKEN' });
   }
 
-  jwt.verify(token, config.jwtSecret, (err, user) => {
+  jwt.verify(token, config.jwtSecret, async (err, payload) => {
     if (err) {
       return res.status(401).json({ error: 'Invalid or expired token', code: 'INVALID_TOKEN' });
     }
-    req.user = user;
-    next();
+    try {
+      // Comprueba que la cuenta existe y que la sesión no ha sido revocada por un cambio o reset de contraseña.
+      const user = await db.get('SELECT session_version FROM users WHERE id = ?', [payload.sub]);
+      if (!user) {
+        return res.status(401).json({ error: 'Invalid or expired token', code: 'INVALID_TOKEN' });
+      }
+      if ((payload.sv || 0) !== user.session_version) {
+        return res.status(401).json({ error: 'Session revoked', code: 'SESSION_REVOKED' });
+      }
+      req.user = payload;
+      next();
+    } catch (dbErr) {
+      next(dbErr);
+    }
   });
 };
 
@@ -50,4 +61,4 @@ const requireAdmin = async (req, res, next) => {
   }
 };
 
-module.exports = { authenticateToken, requireAdmin, SESSION_COOKIE };
+module.exports = { authenticateToken, requireAdmin };

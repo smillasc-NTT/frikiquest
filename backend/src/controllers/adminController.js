@@ -1,5 +1,10 @@
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const db = require('../db');
 const helpers = require('../utils/helpers');
+
+// Contraseña temporal aleatoria de 12 caracteres (base64url).
+const generateTemporaryPassword = () => crypto.randomBytes(9).toString('base64url').slice(0, 12);
 
 /** What a user has marked on `date`, plus the villain hits it produced. */
 async function getDaySummary(userId, date) {
@@ -119,6 +124,32 @@ const adminController = {
 
       await db.run('UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [role, id]);
       res.json({ message: 'Role updated', role });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
+   * Genera una contraseña temporal para un usuario. Se devuelve una sola vez en la respuesta
+   * (no se guarda en claro ni se registra), cierra sus sesiones y obliga a cambiarla al entrar.
+   */
+  resetPassword: async (req, res, next) => {
+    try {
+      const { id } = req.params;
+      if (id === req.user.sub) {
+        return res.status(400).json({ error: 'Usa tu perfil para cambiar tu contraseña', code: 'CANNOT_RESET_OWN' });
+      }
+      const target = await db.get('SELECT id, session_version FROM users WHERE id = ?', [id]);
+      if (!target) return res.status(404).json({ error: 'User not found', code: 'NOT_FOUND' });
+
+      const temporaryPassword = generateTemporaryPassword();
+      const passwordHash = await bcrypt.hash(temporaryPassword, 10);
+      await db.run(
+        'UPDATE users SET password_hash = ?, must_change_password = 1, session_version = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        [passwordHash, target.session_version + 1, id]
+      );
+
+      res.json({ temporaryPassword });
     } catch (err) {
       next(err);
     }

@@ -105,6 +105,9 @@ export default function AdminPanel() {
   const [userFilter, setUserFilter] = useState('all')
   const [approvingId, setApprovingId] = useState(null)
   const [deleteUserTarget, setDeleteUserTarget] = useState(null)
+  const [passwordResetTarget, setPasswordResetTarget] = useState(null)
+  const [resettingPassword, setResettingPassword] = useState(false)
+  const [temporaryPassword, setTemporaryPassword] = useState(null) // { name, password }
   const [deletingUser, setDeletingUser] = useState(false)
   const [resetTarget, setResetTarget] = useState(null)
   const [roleChange, setRoleChange] = useState(null) // { user, role } awaiting confirmation
@@ -162,6 +165,20 @@ export default function AdminPanel() {
       showToast(err.message, 'error')
     } finally {
       setApprovingId(null)
+    }
+  }
+
+  const handleConfirmPasswordReset = async () => {
+    if (!passwordResetTarget) return
+    setResettingPassword(true)
+    try {
+      const { temporaryPassword: password } = await adminService.resetPassword(passwordResetTarget.id)
+      setTemporaryPassword({ name: passwordResetTarget.name, password })
+      setPasswordResetTarget(null)
+    } catch (err) {
+      showToast(err.message, 'error')
+    } finally {
+      setResettingPassword(false)
     }
   }
 
@@ -431,6 +448,13 @@ export default function AdminPanel() {
                             <button className="admin-row-btn" title="Aprobar" disabled={approvingId === u.id} onClick={() => handleApprove(u)}>✓</button>
                           )}
                           <button className="admin-row-btn" title="Reiniciar día" aria-label={'Reiniciar día de ' + u.name} onClick={() => setResetTarget(u)}>↺</button>
+                          <button
+                            className="admin-row-btn"
+                            title={u.id === me?.id ? 'Usa tu perfil para cambiar tu contraseña' : 'Generar contraseña temporal'}
+                            aria-label={'Resetear contraseña de ' + u.name}
+                            disabled={u.id === me?.id || u.status === 'pending'}
+                            onClick={() => setPasswordResetTarget(u)}
+                          >🔑</button>
                           <button className="admin-row-btn admin-row-btn-danger" title="Eliminar" onClick={() => setDeleteUserTarget(u)}>🗑</button>
                         </div>
                       </td>
@@ -522,6 +546,27 @@ export default function AdminPanel() {
         <div style={{ display: 'flex', gap: '8px' }}>
           <Button onClick={handleConfirmRole} loading={savingRole}>Sí, cambiar rol</Button>
           <Button variant="secondary" onClick={() => setRoleChange(null)} auto>Cancelar</Button>
+        </div>
+      </Modal>
+
+      <Modal isOpen={!!passwordResetTarget} onClose={() => setPasswordResetTarget(null)} title="Resetear contraseña">
+        <p style={{ color: 'var(--color-text-muted)', marginBottom: '16px' }}>
+          Se generará una contraseña temporal para "{passwordResetTarget?.name}". Su contraseña actual dejará de funcionar, se cerrarán sus sesiones abiertas y tendrá que cambiarla al entrar.
+        </p>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <Button variant="danger" onClick={handleConfirmPasswordReset} loading={resettingPassword}>Sí, generar</Button>
+          <Button variant="secondary" onClick={() => setPasswordResetTarget(null)} auto>Cancelar</Button>
+        </div>
+      </Modal>
+
+      <Modal isOpen={!!temporaryPassword} onClose={() => setTemporaryPassword(null)} title="Contraseña temporal">
+        <p style={{ color: 'var(--color-text-muted)', marginBottom: '12px' }}>
+          Compártela con {temporaryPassword?.name} por un canal seguro. Solo se muestra esta vez.
+        </p>
+        <input className="input" readOnly value={temporaryPassword?.password || ''} onFocus={e => e.target.select()} aria-label="Contraseña temporal" />
+        <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
+          <Button onClick={() => navigator.clipboard?.writeText(temporaryPassword?.password || '')} auto>Copiar</Button>
+          <Button variant="secondary" onClick={() => setTemporaryPassword(null)} auto>Cerrar</Button>
         </div>
       </Modal>
 

@@ -74,6 +74,9 @@ async function initializeSchema() {
   await addColumn("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'");
   // Existing users are auto-approved
   await addColumn("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'approved'");
+  // Reset de contraseña por admin: cambio obligatorio al entrar y revocación de sesiones.
+  await addColumn('ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0');
+  await addColumn('ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0');
 
   // Admin HP edits: a fixed max HP (NULL = formula) and an offset added to the hit count.
   await addColumn('ALTER TABLE events ADD COLUMN custom_max_hp INTEGER');
