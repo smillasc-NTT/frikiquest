@@ -1,9 +1,16 @@
 require('dotenv').config();
 
+// Sin un secreto fuerte, jwt.sign falla en la primera petición de login. Es mejor
+// no arrancar. El mensaje no incluye el valor del secreto.
+const jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret || jwtSecret.length < 32) {
+  throw new Error('JWT_SECRET no está definido o tiene menos de 32 caracteres. Revisa las variables de entorno.');
+}
+
 module.exports = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: process.env.PORT || 3000,
-  jwtSecret: process.env.JWT_SECRET,
+  jwtSecret,
   jwtExpiry: process.env.JWT_EXPIRY || '7d',
   corsOrigin: process.env.CORS_ORIGIN || '*',
   databasePath: process.env.DATABASE_PATH || './data/frikiquest.db',
