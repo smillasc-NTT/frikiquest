@@ -12,7 +12,9 @@ module.exports = {
   port: process.env.PORT || 3000,
   jwtSecret,
   jwtExpiry: process.env.JWT_EXPIRY || '7d',
-  corsOrigin: process.env.CORS_ORIGIN || '*',
+  // En producción el frontend se sirve desde el mismo origen, así que sin CORS_ORIGIN
+  // se desactiva CORS (false). En desarrollo se permite el frontend de Vite.
+  corsOrigin: process.env.CORS_ORIGIN || (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173'),
   databasePath: process.env.DATABASE_PATH || './data/frikiquest.db',
   minPasswordLength: 8,
   maxNameLength: 100,

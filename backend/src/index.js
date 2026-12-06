@@ -22,9 +22,23 @@ const app = express();
 app.set('trust proxy', 1);
 
 app.use(cors({ origin: config.corsOrigin }));
-// CSP disabled: the built frontend loads Google Fonts and data: URI avatars,
-// which would need careful directive tuning to avoid breaking the app.
-app.use(helmet({ contentSecurityPolicy: false }));
+// CSP: el frontend usa estilos en línea de React, Google Fonts y data: URIs
+// (avatares e imágenes de eventos). Scripts solo desde el propio origen.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://api.dicebear.com'],
+      connectSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      frameAncestors: ["'none'"],
+    },
+  },
+}));
 // 2mb: admin uploads villain images as base64 data URLs (~1MB image)
 app.use(bodyParser.json({ limit: '2mb' }));
 app.use(bodyParser.urlencoded({ extended: true }));
