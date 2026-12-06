@@ -1,4 +1,4 @@
-import { useState, useContext, useRef } from 'react'
+import { useState, useContext } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { AppContext } from '../context/AppContext'
@@ -39,7 +39,6 @@ export default function Profile() {
   const { user, logout, refreshUser } = useAuth()
   const { showToast } = useContext(AppContext)
   const navigate = useNavigate()
-  const fileInputRef = useRef(null)
 
   const [preview, setPreview] = useState(null)
   const [uploadLoading, setUploadLoading] = useState(false)
@@ -169,8 +168,9 @@ export default function Profile() {
                 {preview && <div className="profile-avatar-badge">Vista previa</div>}
               </div>
 
+              {/* Label asociada al input: el selector se abre con el propio clic del usuario. */}
               <input
-                ref={fileInputRef}
+                id="avatar-file-input"
                 type="file"
                 accept="image/*"
                 style={{ display: 'none' }}
@@ -187,12 +187,9 @@ export default function Profile() {
                   </Button>
                 </div>
               ) : (
-                <button
-                  className="profile-avatar-change-btn"
-                  onClick={() => fileInputRef.current.click()}
-                >
+                <label className="profile-avatar-change-btn" htmlFor="avatar-file-input">
                   Cambiar foto
-                </button>
+                </label>
               )}
             </div>
 
