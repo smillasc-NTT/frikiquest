@@ -93,6 +93,7 @@ export default function Profile() {
       showToast('Contraseña actualizada', 'success')
       setShowPasswordModal(false)
       setCurrentPassword(''); setNewPassword(''); setConfirmPassword('')
+      await refreshUser()
     } catch (err) {
       showToast(err.message, 'error')
     } finally { setLoading(false) }
@@ -115,6 +116,14 @@ export default function Profile() {
       <Header />
       <div className="page-content">
         <h2 className="page-title">Mi Perfil</h2>
+        {user?.mustChangePassword && (
+          <Card>
+            <p style={{ color: 'var(--color-text-muted)' }}>
+              Tu contraseña es temporal. Cámbiala ahora para poder usar la aplicación.
+            </p>
+            <Button onClick={() => setShowPasswordModal(true)}>Cambiar contraseña</Button>
+          </Card>
+        )}
         <div className="profile-grid">
           <Card>
             {/* Avatar section */}

@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const validators = require('../utils/validators');
+const { issueSession } = require('../utils/session');
 
 const userController = {
   getUserStats: async (req, res, next) => {
@@ -23,14 +24,21 @@ const userController = {
       if (!currentPassword || !newPassword) return res.status(400).json({ error: 'Missing fields', code: 'VALIDATION_ERROR' });
       if (!validators.isValidPassword(newPassword)) return res.status(400).json({ error: 'Password too short', code: 'VALIDATION_ERROR' });
 
-      const user = await db.get('SELECT password_hash FROM users WHERE id = ?', [userId]);
+      const user = await db.get('SELECT id, name, email, role, password_hash, session_version FROM users WHERE id = ?', [userId]);
       if (!user) return res.status(404).json({ error: 'User not found', code: 'NOT_FOUND' });
 
       const isValid = await bcrypt.compare(currentPassword, user.password_hash);
       if (!isValid) return res.status(401).json({ error: 'Incorrect password', code: 'INVALID_PASSWORD' });
 
       const newHash = await bcrypt.hash(newPassword, 10);
-      await db.run('UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [newHash, userId]);
+      // Sube session_version (revoca las demás sesiones) y quita la obligación de cambiar la contraseña.
+      const nextVersion = user.session_version + 1;
+      await db.run(
+        'UPDATE users SET password_hash = ?, must_change_password = 0, session_version = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        [newHash, nextVersion, userId]
+      );
+      // Esta sesión se reemite para que el cambio no la cierre a ella también.
+      issueSession(res, { ...user, session_version: nextVersion });
 
       res.json({ message: 'Password updated' });
     } catch (err) {

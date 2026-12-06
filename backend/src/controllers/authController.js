@@ -1,9 +1,8 @@
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const db = require('../db');
-const config = require('../config');
 const validators = require('../utils/validators');
 const helpers = require('../utils/helpers');
+const { issueSession, clearSession } = require('../utils/session');
 
 // Hash ficticio para que el login tarde lo mismo tanto si el email existe como si no.
 // Sin esto, la respuesta más rápida revela qué emails están registrados.
@@ -12,18 +11,6 @@ const DUMMY_HASH = bcrypt.hashSync("frikiquest-dummy-password", 10);
 // Emails se guardan y comparan en minúsculas. Las cuentas antiguas pueden tener
 // mayúsculas, por eso las búsquedas usan LOWER(email) además de normalizar la entrada.
 const normalizeEmail = (email) => String(email).trim().toLowerCase();
-
-const { SESSION_COOKIE } = require('../middleware/auth');
-
-// HttpOnly: el JavaScript de la página no puede leer el token (#15).
-// SameSite=Strict: el navegador no lo envía en peticiones originadas desde otros sitios.
-const sessionCookieBase = {
-  httpOnly: true,
-  sameSite: 'strict',
-  secure: config.nodeEnv === 'production',
-  path: '/',
-};
-const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const authController = {
   signup: async (req, res, next) => {
@@ -54,7 +41,7 @@ const authController = {
       if (!req.body.email || !password) return res.status(400).json({ error: 'Missing fields', code: 'VALIDATION_ERROR' });
       const email = normalizeEmail(req.body.email);
 
-      const user = await db.get('SELECT id, name, email, password_hash, role, status FROM users WHERE LOWER(email) = ?', [email]);
+      const user = await db.get('SELECT id, name, email, password_hash, role, status, session_version, must_change_password FROM users WHERE LOWER(email) = ?', [email]);
       if (!user) {
         await bcrypt.compare(password, DUMMY_HASH);
         return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
@@ -67,24 +54,22 @@ const authController = {
         return res.status(403).json({ error: 'Tu cuenta está pendiente de aprobación por un administrador', code: 'PENDING_APPROVAL' });
       }
 
-      const token = jwt.sign({ sub: user.id, name: user.name, email: user.email, role: user.role }, config.jwtSecret, { expiresIn: config.jwtExpiry });
-      res.cookie(SESSION_COOKIE, token, { ...sessionCookieBase, maxAge: SESSION_MAX_AGE_MS });
-      res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.created_at } });
+      issueSession(res, user);
+      res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.created_at, mustChangePassword: Boolean(user.must_change_password) } });
     } catch (err) {
       next(err);
     }
   },
 
   logout: (req, res) => {
-    // Sin maxAge: Express lo combina con las opciones y la cookie no caducaría.
-    res.clearCookie(SESSION_COOKIE, sessionCookieBase);
+    clearSession(res);
     res.status(204).end();
   },
 
   getMe: async (req, res, next) => {
     try {
       const userId = req.user.sub;
-      const user = await db.get('SELECT id, name, email, created_at, avatar_url, role FROM users WHERE id = ?', [userId]);
+      const user = await db.get('SELECT id, name, email, created_at, avatar_url, role, must_change_password FROM users WHERE id = ?', [userId]);
       if (!user) return res.status(404).json({ error: 'User not found', code: 'NOT_FOUND' });
 
       const totals = await db.get('SELECT COALESCE(SUM(xp), 0) AS total FROM daily_logs WHERE user_id = ?', [userId]);
@@ -101,6 +86,7 @@ const authController = {
       res.json({
         id: user.id, name: user.name, email: user.email, role: user.role,
         createdAt: user.created_at, avatarUrl: user.avatar_url || null,
+        mustChangePassword: Boolean(user.must_change_password),
         totalScore, streak, rank
       });
     } catch (err) {

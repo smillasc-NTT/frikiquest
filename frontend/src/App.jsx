@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { AppProvider } from './context/AppContext'
 import { useAuth } from './hooks/useAuth'
@@ -16,6 +16,11 @@ import Toast from './components/Toast'
 
 function AppShell() {
   const { user } = useAuth()
+  const location = useLocation()
+  // Con contraseña temporal (reset por admin) solo se puede estar en el perfil, para cambiarla.
+  if (user?.mustChangePassword && location.pathname !== '/profile') {
+    return <Navigate to="/profile" replace />
+  }
   return (
     <>
       <Routes>
