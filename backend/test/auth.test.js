@@ -17,7 +17,8 @@ function uniqueEmail(prefix) {
 async function signupAndApprove(email) {
   const res = await post(server.base, '/api/auth/signup', { name: 'Test User', email, password: 'password123' });
   assert.equal(res.status, 201, 'el registro debe devolver 201');
-  await server.db.run("UPDATE users SET status = 'approved' WHERE email = ?", [email]);
+  // Se compara en minúsculas: tras el arreglo de #16 el email se guarda normalizado.
+  await server.db.run("UPDATE users SET status = 'approved' WHERE LOWER(email) = ?", [email.toLowerCase()]);
 }
 
 test('login con email inexistente devuelve 401', async () => {
