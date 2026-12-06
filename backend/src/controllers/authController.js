@@ -5,6 +5,10 @@ const config = require('../config');
 const validators = require('../utils/validators');
 const helpers = require('../utils/helpers');
 
+// Hash ficticio para que el login tarde lo mismo tanto si el email existe como si no.
+// Sin esto, la respuesta más rápida revela qué emails están registrados.
+const DUMMY_HASH = bcrypt.hashSync("frikiquest-dummy-password", 10);
+
 // Emails se guardan y comparan en minúsculas. Las cuentas antiguas pueden tener
 // mayúsculas, por eso las búsquedas usan LOWER(email) además de normalizar la entrada.
 const normalizeEmail = (email) => String(email).trim().toLowerCase();
@@ -39,7 +43,10 @@ const authController = {
       const email = normalizeEmail(req.body.email);
 
       const user = await db.get('SELECT id, name, email, password_hash, role, status FROM users WHERE LOWER(email) = ?', [email]);
-      if (!user) return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
+      if (!user) {
+        await bcrypt.compare(password, DUMMY_HASH);
+        return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
+      }
 
       const isValid = await bcrypt.compare(password, user.password_hash);
       if (!isValid) return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
