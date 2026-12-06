@@ -16,6 +16,11 @@ const adminRoutes = require('./routes/admin');
 
 const app = express();
 
+// Azure App Service pone un proxy delante de la app. Sin esto, req.ip es la IP
+// del proxy para todos los clientes y el límite de login (express-rate-limit)
+// se comparte entre todos los usuarios. Un salto = el proxy de Azure.
+app.set('trust proxy', 1);
+
 app.use(cors({ origin: config.corsOrigin }));
 // CSP disabled: the built frontend loads Google Fonts and data: URI avatars,
 // which would need careful directive tuning to avoid breaking the app.
