@@ -20,6 +20,9 @@
     "express-rate-limit": "^8.5.2",
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.2",
-    "sqlite3": "^5.1.6"
+    "sqlite3": "6.0.1"
+  },
+  "overrides": {
+    "tar": "^8.1.3"
   }
 }
