@@ -13,6 +13,18 @@ const DUMMY_HASH = bcrypt.hashSync("frikiquest-dummy-password", 10);
 // mayúsculas, por eso las búsquedas usan LOWER(email) además de normalizar la entrada.
 const normalizeEmail = (email) => String(email).trim().toLowerCase();
 
+const { SESSION_COOKIE } = require('../middleware/auth');
+
+// HttpOnly: el JavaScript de la página no puede leer el token (#15).
+// SameSite=Strict: el navegador no lo envía en peticiones originadas desde otros sitios.
+const sessionCookieBase = {
+  httpOnly: true,
+  sameSite: 'strict',
+  secure: config.nodeEnv === 'production',
+  path: '/',
+};
+const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
 const authController = {
   signup: async (req, res, next) => {
     try {
@@ -56,10 +68,17 @@ const authController = {
       }
 
       const token = jwt.sign({ sub: user.id, name: user.name, email: user.email, role: user.role }, config.jwtSecret, { expiresIn: config.jwtExpiry });
-      res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.created_at }, token });
+      res.cookie(SESSION_COOKIE, token, { ...sessionCookieBase, maxAge: SESSION_MAX_AGE_MS });
+      res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.created_at } });
     } catch (err) {
       next(err);
     }
+  },
+
+  logout: (req, res) => {
+    // Sin maxAge: Express lo combina con las opciones y la cookie no caducaría.
+    res.clearCookie(SESSION_COOKIE, sessionCookieBase);
+    res.status(204).end();
   },
 
   getMe: async (req, res, next) => {

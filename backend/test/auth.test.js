@@ -46,7 +46,8 @@ test('login acepta el email con otra capitalización', async () => {
   const res = await post(server.base, '/api/auth/login', { email: email.toUpperCase(), password: 'password123' });
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.ok(body.token);
+  assert.ok(body.user);
+  assert.match(res.headers.get('set-cookie') || '', /fq_session=/);
 });
 
 test('registro con el mismo email en otra capitalización devuelve EMAIL_EXISTS', async () => {
