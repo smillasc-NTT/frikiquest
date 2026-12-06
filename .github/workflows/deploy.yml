@@ -15,12 +15,11 @@ jobs:
     environment:
       name: production
       url: https://frikiquest-app.azurewebsites.net
+    # Mismo glibc que el runtime de Azure: los binarios nativos (sqlite3) se compilan aquí,
+    # no en el runner de Ubuntu, que tiene una glibc más nueva.
+    container: node:22-bookworm
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
 
       - name: Build frontend
         working-directory: frontend
@@ -32,6 +31,10 @@ jobs:
 
       - name: Install backend production dependencies
         working-directory: backend
+        env:
+          npm_config_build_from_source: "true"
+          # Cabeceras de Node ya incluidas en la imagen: node-gyp no las descarga (evita el fallo de tar 8).
+          npm_config_nodedir: /usr/local
         run: npm ci --omit=dev
 
       - name: Copy frontend build into backend/public
