@@ -7,15 +7,15 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Mismo entorno que el despliegue (glibc de bookworm, compilación de sqlite3 desde fuente).
+    container: node:22-bookworm
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
       - name: Install backend dependencies
         working-directory: backend
+        env:
+          npm_config_build_from_source: "true"
         run: npm ci
 
       - name: Backend tests
