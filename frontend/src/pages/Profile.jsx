@@ -217,7 +217,7 @@ export default function Profile() {
               <div className="profile-info-value" style={{ fontSize: '13px' }}>{user?.email}</div>
             </div>
             <div className="profile-info-item">
-              <div className="profile-info-label">XP Total</div>
+              <div className="profile-info-label">XP del mes</div>
               <div className="profile-score">{user?.totalScore || 0}</div>
             </div>
           </Card>

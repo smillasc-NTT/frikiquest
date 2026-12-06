@@ -47,6 +47,14 @@ const helpers = {
     return Math.max(1, Math.ceil(Math.max(users, 1) * days * 3 * (marginPct / 100)));
   },
 
+  /** Primer y último día del mes de `today` ('YYYY-MM-DD'). La XP se reinicia cada mes. */
+  getMonthRange: (today = helpers.getTodayDate()) => {
+    const [y, m] = today.split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const mm = String(m).padStart(2, '0');
+    return { start: `${y}-${mm}-01`, end: `${y}-${mm}-${String(last).padStart(2, '0')}` };
+  },
+
   getRank: (totalScore) => {
     const tiers = [
       { min: 2500, name: 'Diamante', emoji: '💎', color: '#a8d8ff', next: null, nextName: null },

@@ -61,7 +61,7 @@ function PlayerCard({ user }) {
       </div>
       <div className="stat-item" style={{ justifyContent: 'center', marginTop: '12px' }}>
         <span className="stat-value">{user?.totalScore || 0}</span>
-        <span className="stat-label">XP total</span>
+        <span className="stat-label">XP del mes</span>
       </div>
       {rank && rank.nextThreshold && (
         <div className="rank-progress-wrap">

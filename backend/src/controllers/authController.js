@@ -72,7 +72,12 @@ const authController = {
       const user = await db.get('SELECT id, name, email, created_at, avatar_url, role, must_change_password FROM users WHERE id = ?', [userId]);
       if (!user) return res.status(404).json({ error: 'User not found', code: 'NOT_FOUND' });
 
-      const totals = await db.get('SELECT COALESCE(SUM(xp), 0) AS total FROM daily_logs WHERE user_id = ?', [userId]);
+      // La XP se reinicia cada mes: el total y el rango cuentan solo el mes en curso.
+      const month = helpers.getMonthRange();
+      const totals = await db.get(
+        'SELECT COALESCE(SUM(xp), 0) AS total FROM daily_logs WHERE user_id = ? AND date BETWEEN ? AND ?',
+        [userId, month.start, month.end]
+      );
       const totalScore = totals.total;
 
       const today = helpers.getTodayDate();

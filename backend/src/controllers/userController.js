@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const validators = require('../utils/validators');
+const helpers = require('../utils/helpers');
 const { issueSession } = require('../utils/session');
 
 const userController = {
@@ -10,7 +11,12 @@ const userController = {
       const user = await db.get('SELECT id, name FROM users WHERE id = ?', [userId]);
       if (!user) return res.status(404).json({ error: 'User not found', code: 'NOT_FOUND' });
 
-      const stats = await db.get('SELECT COALESCE(SUM(xp), 0) AS total, COUNT(*) AS days FROM daily_logs WHERE user_id = ?', [userId]);
+      // La XP se reinicia cada mes; los días registrados son el histórico completo.
+      const month = helpers.getMonthRange();
+      const stats = await db.get(
+        'SELECT COALESCE(SUM(CASE WHEN date BETWEEN ? AND ? THEN xp ELSE 0 END), 0) AS total, COUNT(*) AS days FROM daily_logs WHERE user_id = ?',
+        [month.start, month.end, userId]
+      );
       res.json({ userId: user.id, name: user.name, totalScore: stats.total, daysLogged: stats.days });
     } catch (err) {
       next(err);
