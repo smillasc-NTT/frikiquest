@@ -1,4 +1,5 @@
-const errorHandler = (err, req, res, next) => {
+// Express necesita los cuatro argumentos para reconocerlo como middleware de errores.
+const errorHandler = (err, req, res, _next) => {
   console.error('[ERROR]', new Date().toISOString(), err);
   const statusCode = err.statusCode || 500;
   const message = err.message || 'Internal Server Error';
