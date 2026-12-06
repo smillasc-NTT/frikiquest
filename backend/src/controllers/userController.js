@@ -46,6 +46,28 @@ const userController = {
     }
   },
 
+  // Cambia el nombre visible del propio usuario (#35). No toca la sesión: el nombre
+  // se lee de la base de datos en /me, así que no hace falta reemitir la cookie.
+  updateName: async (req, res, next) => {
+    try {
+      const userId = req.user.sub;
+      if (req.params.id !== userId) return res.status(403).json({ error: 'Forbidden', code: 'FORBIDDEN' });
+      const { name } = req.body;
+      if (typeof name !== 'string' || !validators.isValidName(name)) {
+        return res.status(400).json({ error: 'Invalid name', code: 'VALIDATION_ERROR' });
+      }
+      const trimmed = name.trim();
+
+      const user = await db.get('SELECT id FROM users WHERE id = ?', [userId]);
+      if (!user) return res.status(404).json({ error: 'User not found', code: 'NOT_FOUND' });
+
+      await db.run('UPDATE users SET name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [trimmed, userId]);
+      res.json({ user: { id: userId, name: trimmed } });
+    } catch (err) {
+      next(err);
+    }
+  },
+
   updateAvatar: async (req, res, next) => {
     try {
       const userId = req.user.sub;

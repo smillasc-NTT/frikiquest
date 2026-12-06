@@ -51,6 +51,11 @@ export default function Profile() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const [editingName, setEditingName] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
+  const [nameError, setNameError] = useState('')
+  const [nameLoading, setNameLoading] = useState(false)
+
   const currentAvatar = preview || user?.avatarUrl || defaultAvatar(user?.name)
 
   const handleFileChange = async (e) => {
@@ -97,6 +102,33 @@ export default function Profile() {
     } catch (err) {
       showToast(err.message, 'error')
     } finally { setLoading(false) }
+  }
+
+  const startEditName = () => {
+    setNameDraft(user?.name || '')
+    setNameError('')
+    setEditingName(true)
+  }
+
+  const cancelEditName = () => {
+    setEditingName(false)
+    setNameError('')
+  }
+
+  const handleSaveName = async () => {
+    const trimmed = nameDraft.trim()
+    if (!validators.isValidName(trimmed)) { setNameError('Introduce un nombre de 1 a 100 caracteres'); return }
+    setNameLoading(true)
+    try {
+      await userService.updateName(user.id, trimmed)
+      await refreshUser()
+      setEditingName(false)
+      setNameError('')
+      showToast('Nombre actualizado', 'success')
+    } catch (err) {
+      setNameError(err.message)
+      showToast(err.message, 'error')
+    } finally { setNameLoading(false) }
   }
 
   const handleDeleteUser = async () => {
@@ -168,7 +200,20 @@ export default function Profile() {
 
             <div className="profile-info-item">
               <div className="profile-info-label">Nombre</div>
-              <div className="profile-info-value">{user?.name}</div>
+              {editingName ? (
+                <>
+                  <Input value={nameDraft} onChange={e => setNameDraft(e.target.value)} error={nameError} placeholder="Tu nombre" />
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <Button onClick={handleSaveName} loading={nameLoading} auto>Guardar</Button>
+                    <Button variant="ghost" onClick={cancelEditName} auto>Cancelar</Button>
+                  </div>
+                </>
+              ) : (
+                <div className="profile-info-value" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                  <span>{user?.name}</span>
+                  <Button variant="ghost" onClick={startEditName} auto>Editar</Button>
+                </div>
+              )}
             </div>
             <div className="profile-info-item">
               <div className="profile-info-label">Email</div>
